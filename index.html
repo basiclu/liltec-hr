@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1F3A5F">
-<meta name="apple-mobile-web-app-title" content="LIL-TEC">
-<title>LIL-TEC 通知</title>
+<meta name="apple-mobile-web-app-title" content="LIL出差勤系統">
+<title>LIL出差勤系統</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -25,7 +25,6 @@ button,.btn{font:inherit;min-height:46px;border-radius:10px;border:1px solid var
 .pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}.bad{background:var(--error);color:#fff;border-color:var(--error);font-weight:700}
 .full{width:100%}button:disabled{opacity:.5}button:focus-visible,input:focus{outline:2px solid var(--navy);outline-offset:1px}
 input{font:inherit;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-#code{font-size:28px;letter-spacing:8px;text-align:center;font-weight:700;margin-bottom:12px}
 #msg{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;padding:12px 14px;border-radius:10px;color:#fff;background:var(--ok);z-index:3;white-space:pre-wrap}
 #msg.err{background:var(--error)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:2}
@@ -44,15 +43,13 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
 </style>
 </head>
 <body>
-<header><b>LIL-TEC 通知</b><span id="who"></span></header>
+<header><b>LIL出差勤系統</b><span id="who"></span></header>
 <main>
   <section id="v-line" class="card" hidden><h1>請改用瀏覽器開啟</h1><p>LINE 內建瀏覽器無法接收推播。</p><a class="btn pri" id="ext">用瀏覽器開啟</a></section>
   <section id="v-ios" class="card" hidden><h1>再兩步就完成</h1><p>iPhone 要從主畫面圖示開啟，才能收到推播。</p>
-    <ol><li>按 Safari 的「分享」按鈕，選「加入主畫面」，再按「加入」</li><li>回到主畫面，點「LIL-TEC」圖示，按「開啟通知」</li></ol><p class="sub">需要 iOS 16.4 以上，請在 1 小時內完成。</p></section>
+    <ol><li>按瀏覽器的「分享」按鈕，選「加入主畫面」，再按「加入」</li><li>回到主畫面，點「LIL出差勤系統」圖示，按「開啟通知」</li></ol><p class="sub">需要 iOS 16.4 以上，請在 1 小時內完成。</p></section>
   <section id="v-need" class="card" hidden><h1>這支手機還沒設定通知</h1><p>沒有設定就收不到簽核結果與公告。請回 LINE 取得您的專屬連結，不必輸入帳號。</p><a class="btn pri" id="toline">回 LINE 設定手機通知</a></section>
   <section id="v-pc" class="card" hidden><h1>在這台電腦設定通知？</h1><p>要在手機收通知，請改用手機的 LINE 開啟連結。</p><button class="full" id="pcgo">在這台電腦設定</button></section>
-  <form id="v-bind" class="card" hidden><p class="sub">LINE 訊息裡有附 6 位數代碼，也可以在這裡輸入。</p>
-    <label class="sub" for="code">6 位數代碼</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required><button class="full">用代碼設定</button></form>
   <section id="v-ask" class="card" hidden><h1>還沒開啟推播</h1><p class="sub">開啟後，手機鎖定時也會收到通知。</p><button class="pri full on">開啟通知</button></section>
   <section id="v-notify" hidden>
     <div class="cats" id="cats"></div>
@@ -65,7 +62,7 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
 <nav id="nav" hidden><button data-t="notify">通知 <span class="n" id="un" hidden></span></button><button data-t="pending">待簽核 <span class="n" id="pn" hidden></span></button><button data-t="set">設定</button></nav>
 <div id="msg" role="status" hidden></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.8.1';
+const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.8.2';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -82,10 +79,10 @@ async function api(action,data){
   if(r.relogin&&session){session='';store.set('');gate();msg(r.error,true)}
   return r;
 }
-const views=['line','ios','need','pc','bind','ask','notify','pending','set'];
+const views=['line','ios','need','pc','ask','notify','pending','set'];
 function show(...v){views.forEach(x=>$('v-'+x).hidden=!v.includes(x));$('load').hidden=true}
 function num(id,n){$(id).hidden=!n;$(id).textContent=n;if(id==='un'&&navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
-function gate(){$('nav').hidden=true;$('who').textContent='';if(/\bLine\//.test(ua))show('line');else if(ios&&!app&&k)show('ios');else if(k&&!mobile)show('pc');else if(ios&&!app)show('need');else show('need','bind')}
+function gate(){$('nav').hidden=true;$('who').textContent='';if(/\bLine\//.test(ua))show('line');else if(ios&&!app&&k)show('ios');else if(k&&!mobile)show('pc');else show('need')}
 function go(t){tab=['notify','pending','set'].includes(t)?t:'notify';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   show(tab,...(!subOk&&tab!=='set'&&canPush?['ask']:[]));scrollTo(0,0);({notify:loadList,pending:loadPending,set:state})[tab]()}
 async function start(){
@@ -112,7 +109,7 @@ document.querySelectorAll('.on').forEach(b=>b.onclick=async()=>{
   b.disabled=true;
   try{
     const p=await Notification.requestPermission();
-    if(p!=='granted')throw new Error('通知權限沒有開啟。請到手機「設定」→「通知」允許 LIL-TEC。');
+    if(p!=='granted')throw new Error('通知權限沒有開啟。請到手機「設定」→「通知」允許「LIL出差勤系統」。');
     subOk=await subscribe(true);msg('推播已開啟。');go(tab);
   }catch(e){msg(e.message||'開啟失敗，請再試一次。',true)}
   b.disabled=false;
@@ -122,7 +119,6 @@ async function bind(by){
   if(!r.ok){k='';gate();return msg(r.error,true)}
   $('msg').hidden=true;session=r.session;store.set(session);if(!app)history.replaceState(null,'','./');
   show();$('load').hidden=false;await start()}
-$('v-bind').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),code=$('code').value;b.disabled=true;$('code').value='';await bind({code});b.disabled=false};
 $('pcgo').onclick=async()=>{$('pcgo').disabled=true;await bind({token:k});$('pcgo').disabled=false};
 $('cats').innerHTML=['all','簽核','結果','行程','公告','補休','代理','其他'].map(c=>`<button data-c="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':c}</button>`).join('');
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cat=c;[...$('cats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));loadList()};
@@ -133,7 +129,7 @@ async function loadList(){
   if(!r.ok){$('list').innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
   num('un',r.unread);
   $('list').innerHTML=r.items.map(n=>{const rest=n.body.startsWith(n.title)?n.body.slice(n.title.length).trim():n.body;
-    return `<div class="item ${n.read?'read':''}" data-id="${esc(n.id)}"><div class="meta"><span>${esc(n.cat)}</span><span>${esc(n.time)}</span></div><b>${esc(n.title)}</b>${rest?`<div class="body">${esc(rest)}</div>`:''}${n.cat==='簽核'?'<button class="link" data-go>前往待簽核</button>':''}</div>`}).join('')||'<p class="empty">沒有通知</p>';
+    return `<div class="item ${n.read?'read':''}" data-id="${esc(n.id)}"><div class="meta"><span>${esc(n.cat)}${n.done?'・'+esc(n.done):''}</span><span>${esc(n.time)}</span></div><b>${esc(n.title)}</b>${rest?`<div class="body">${esc(rest)}</div>`:''}${n.cat==='簽核'&&!n.done?'<button class="link" data-go>前往待簽核</button>':''}</div>`}).join('')||'<p class="empty">沒有通知</p>';
 }
 $('list').onclick=async e=>{const d=e.target.closest('.item');if(!d)return;
   if(!d.classList.contains('read')){d.classList.add('read');num('un',Math.max(0,($('un').hidden?0:+$('un').textContent)-1));api('notifyRead',{id:d.dataset.id})}
@@ -143,7 +139,7 @@ async function loadPending(){
   const v=$('v-pending');v.innerHTML='<p class="empty">讀取中…</p>';const r=await api('webPending');
   if(!r.ok){v.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
   num('pn',r.items.length);
-  v.innerHTML=r.items.map(i=>`<div class="card" data-id="${esc(i.id)}"><h1>${esc(i.title)}</h1><div>${esc(i.sub)}</div><dl>${i.lines.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>${i.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="two"><button data-a="1" class="pri">核准</button><button data-a="0">駁回</button></div></div>`).join('')||'<p class="empty">目前沒有待簽核的項目</p>';
+  v.innerHTML=r.items.map(i=>`<div class="card" data-id="${esc(i.id)}"><h1>${esc(i.title)}</h1><div>${esc(i.sub)}</div><dl>${i.lines.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>${i.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="two"><button data-a="1" class="pri">核准</button><button data-a="0">駁回</button></div></div>`).join('')||'<p class="empty">目前沒有待簽核的項目，先前的申請都已處理。</p>';
 }
 // 兩段式確認，避免誤觸
 const ask=d=>d.querySelector('.two').innerHTML='<button data-a="1" class="pri">核准</button><button data-a="0">駁回</button>';
@@ -154,7 +150,7 @@ $('v-pending').onclick=async e=>{const b=e.target.closest('button'),d=e.target.c
   const r=await api('webDecide',{id:d.dataset.id,ok:b.dataset.d==='1'});msg(r.ok?r.text:r.error,!r.ok);if(session)loadPending()};
 function state(){
   const p=canPush?Notification.permission:'';
-  $('state').textContent=!canPush?'這個瀏覽器不支援推播，仍可在這裡查看通知與簽核。':subOk?'推播已開啟。':p==='denied'?'通知權限已被關閉，請到手機「設定」→「通知」允許 LIL-TEC。':'推播尚未開啟。';
+  $('state').textContent=!canPush?'這個瀏覽器不支援推播，仍可在這裡查看通知與簽核。':subOk?'推播已開啟。':p==='denied'?'通知權限已被關閉，請到手機「設定」→「通知」允許「LIL出差勤系統」。':'推播尚未開啟。';
   $('on2').hidden=!canPush||subOk;$('test').hidden=!subOk;$('ver').textContent='版本 '+VER;
 }
 $('test').onclick=async()=>{$('test').disabled=true;const r=await api('webTest');$('test').disabled=false;msg(r.ok?'已送出，請查看手機通知。':r.error,!r.ok)};
