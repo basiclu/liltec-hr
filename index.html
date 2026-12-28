@@ -56,13 +56,13 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
     <div class="dates"><input type="date" id="from" aria-label="起日">～<input type="date" id="to" aria-label="迄日"></div>
     <div class="acts"><button class="link" id="clr">清除日期</button><button class="link" id="all">全部標示已讀</button></div><div id="list"></div></section>
   <section id="v-pending" hidden></section>
-  <section id="v-set" hidden><div class="card" id="set"><h1>這支手機</h1><p id="state"></p><button class="pri full on" id="on2">開啟通知</button><button class="full" id="test">傳送測試通知</button><button class="full" id="off">解除綁定這支手機</button></div><p class="sub" id="ver"></p></section>
+  <section id="v-set" hidden><div class="card" id="set"><h1>這支手機</h1><p id="state"></p><button class="pri full on" id="on2">開啟通知</button><button class="full" id="test">傳送測試通知</button><button class="full" id="off">解除綁定這支手機</button></div><div class="card" id="devs" hidden></div><p class="sub" id="ver"></p></section>
   <p class="empty" id="load">載入中…</p>
 </main>
 <nav id="nav" hidden><button data-t="notify">通知 <span class="n" id="un" hidden></span></button><button data-t="pending">待簽核 <span class="n" id="pn" hidden></span></button><button data-t="set">設定</button></nav>
 <div id="msg" role="status" hidden></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.8.2';
+const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v2.0.0';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -120,7 +120,7 @@ async function bind(by){
   $('msg').hidden=true;session=r.session;store.set(session);if(!app)history.replaceState(null,'','./');
   show();$('load').hidden=false;await start()}
 $('pcgo').onclick=async()=>{$('pcgo').disabled=true;await bind({token:k});$('pcgo').disabled=false};
-$('cats').innerHTML=['all','簽核','結果','行程','公告','補休','代理','其他'].map(c=>`<button data-c="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':c}</button>`).join('');
+$('cats').innerHTML=['all','簽核','結果','行程','公告','提醒','補休','代理','其他'].map(c=>`<button data-c="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':c}</button>`).join('');
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cat=c;[...$('cats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));loadList()};
 $('from').onchange=$('to').onchange=()=>loadList();$('clr').onclick=()=>{$('from').value=$('to').value='';loadList()};
 async function loadList(){
@@ -129,10 +129,11 @@ async function loadList(){
   if(!r.ok){$('list').innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
   num('un',r.unread);
   $('list').innerHTML=r.items.map(n=>{const rest=n.body.startsWith(n.title)?n.body.slice(n.title.length).trim():n.body;
-    return `<div class="item ${n.read?'read':''}" data-id="${esc(n.id)}"><div class="meta"><span>${esc(n.cat)}${n.done?'・'+esc(n.done):''}</span><span>${esc(n.time)}</span></div><b>${esc(n.title)}</b>${rest?`<div class="body">${esc(rest)}</div>`:''}${n.cat==='簽核'&&!n.done?'<button class="link" data-go>前往待簽核</button>':''}</div>`}).join('')||'<p class="empty">沒有通知</p>';
+    return `<div class="item ${n.read?'read':''}" data-id="${esc(n.id)}"><div class="meta"><span>${esc(n.cat)}${n.done?'・'+esc(n.done):''}</span><span>${esc(n.time)}</span></div><b>${esc(n.title)}</b>${rest?`<div class="body">${esc(rest)}</div>`:''}${n.cat==='簽核'&&!n.done?'<button class="link" data-go>前往待簽核</button>':''}${n.ack?'<button class="btn pri full" data-ack style="margin-top:8px">我已閱讀</button>':''}</div>`}).join('')||'<p class="empty">沒有通知</p>';
 }
 $('list').onclick=async e=>{const d=e.target.closest('.item');if(!d)return;
-  if(!d.classList.contains('read')){d.classList.add('read');num('un',Math.max(0,($('un').hidden?0:+$('un').textContent)-1));api('notifyRead',{id:d.dataset.id})}
+  const ak=d.querySelector('[data-ack]');if(ak&&e.target!==ak)return;if(ak)ak.remove(); // 需回覆的公告：按「我已閱讀」才算已讀
+  if(!d.classList.contains('read')){d.classList.add('read');num('un',Math.max(0,($('un').hidden?0:+$('un').textContent)-1));api('notifyRead',{id:d.dataset.id,ack:!!ak})}
   if('go' in e.target.dataset)go('pending')};
 $('all').onclick=async()=>{const r=await api('notifyRead');if(r.ok)loadList();else msg(r.error,true)};
 async function loadPending(){
@@ -151,8 +152,11 @@ $('v-pending').onclick=async e=>{const b=e.target.closest('button'),d=e.target.c
 function state(){
   const p=canPush?Notification.permission:'';
   $('state').textContent=!canPush?'這個瀏覽器不支援推播，仍可在這裡查看通知與簽核。':subOk?'推播已開啟。':p==='denied'?'通知權限已被關閉，請到手機「設定」→「通知」允許「LIL出差勤系統」。':'推播尚未開啟。';
-  $('on2').hidden=!canPush||subOk;$('test').hidden=!subOk;$('ver').textContent='版本 '+VER;
+  $('on2').hidden=!canPush||subOk;$('test').hidden=!subOk;$('ver').textContent='版本 '+VER;devs();
 }
+async function devs(){const r=await api('webDevices');if(!r.ok||r.items.length<2){$('devs').hidden=true;return}
+  $('devs').innerHTML='<h1>我的其他裝置</h1><p class="sub">不再使用的請移除，避免重複通知。</p>'+r.items.filter(d=>!d.me).map(d=>`<div class="acts"><span>${esc(d.name)}<br><span class="sub">${esc(d.at)} 設定</span></span><button class="link" data-dv="${esc(d.id)}">移除</button></div>`).join('');$('devs').hidden=false}
+$('devs').onclick=async e=>{const v=e.target.dataset.dv;if(!v)return;e.target.disabled=true;const r=await api('webDropDevice',{id:v});if(!r.ok)msg(r.error,true);devs()};
 $('test').onclick=async()=>{$('test').disabled=true;const r=await api('webTest');$('test').disabled=false;msg(r.ok?'已送出，請查看手機通知。':r.error,!r.ok)};
 let offT;$('off').onclick=async()=>{const b=$('off');
   if(!b.dataset.y){b.dataset.y=1;b.textContent='再按一次確定解除';b.className='bad full';offT=setTimeout(()=>{delete b.dataset.y;b.textContent='解除綁定這支手機';b.className='full'},4000);return}
