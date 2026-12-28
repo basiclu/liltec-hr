@@ -46,11 +46,13 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
 <body>
 <header><b>LIL-TEC 通知</b><span id="who"></span></header>
 <main>
-  <section id="v-line" class="card" hidden><h1>請改用瀏覽器開啟</h1><p>LINE 內建瀏覽器無法接收推播。</p><a class="btn pri" href="?openExternalBrowser=1">用瀏覽器開啟</a></section>
-  <section id="v-ios" class="card" hidden><h1>先加入主畫面</h1><p>iPhone 要從主畫面圖示開啟，才能收到推播。</p>
-    <ol><li>按 Safari 的「分享」按鈕</li><li>選「加入主畫面」，再按「加入」</li><li>回到主畫面，點「LIL-TEC」圖示</li><li>輸入 LINE 收到的 6 位數代碼</li></ol><p class="sub">需要 iOS 16.4 以上。代碼 10 分鐘內有效，過期請在 LINE 重新輸入「綁定通知」。</p></section>
-  <form id="v-bind" class="card" hidden><h1>綁定這支手機</h1><p class="sub">在 LINE 請假系統輸入「綁定通知」，取得 6 位數代碼。</p>
-    <label class="sub" for="code">6 位數代碼</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required><button class="pri full">綁定</button></form>
+  <section id="v-line" class="card" hidden><h1>請改用瀏覽器開啟</h1><p>LINE 內建瀏覽器無法接收推播。</p><a class="btn pri" id="ext">用瀏覽器開啟</a></section>
+  <section id="v-ios" class="card" hidden><h1>再兩步就完成</h1><p>iPhone 要從主畫面圖示開啟，才能收到推播。</p>
+    <ol><li>按 Safari 的「分享」按鈕，選「加入主畫面」，再按「加入」</li><li>回到主畫面，點「LIL-TEC」圖示，按「開啟通知」</li></ol><p class="sub">需要 iOS 16.4 以上，請在 1 小時內完成。</p></section>
+  <section id="v-need" class="card" hidden><h1>這支手機還沒設定通知</h1><p>沒有設定就收不到簽核結果與公告。請回 LINE 取得您的專屬連結，不必輸入帳號。</p><a class="btn pri" id="toline">回 LINE 設定手機通知</a></section>
+  <section id="v-pc" class="card" hidden><h1>在這台電腦設定通知？</h1><p>要在手機收通知，請改用手機的 LINE 開啟連結。</p><button class="full" id="pcgo">在這台電腦設定</button></section>
+  <form id="v-bind" class="card" hidden><p class="sub">LINE 訊息裡有附 6 位數代碼，也可以在這裡輸入。</p>
+    <label class="sub" for="code">6 位數代碼</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required><button class="full">用代碼設定</button></form>
   <section id="v-ask" class="card" hidden><h1>還沒開啟推播</h1><p class="sub">開啟後，手機鎖定時也會收到通知。</p><button class="pri full on">開啟通知</button></section>
   <section id="v-notify" hidden>
     <div class="cats" id="cats"></div>
@@ -63,14 +65,15 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
 <nav id="nav" hidden><button data-t="notify">通知 <span class="n" id="un" hidden></span></button><button data-t="pending">待簽核 <span class="n" id="pn" hidden></span></button><button data-t="set">設定</button></nav>
 <div id="msg" role="status" hidden></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.7.0';
+const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.8.1';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 let tab='notify',cat='all',vapid='',subOk=false,mt,seq=0;
 const store={get(){try{return localStorage.getItem('session')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('session',v):localStorage.removeItem('session')}catch(e){}}};
-let session=store.get();
+let session=store.get(),k=new URLSearchParams(location.search).get('k')||'';const mobile=ios||/Android/.test(ua);
+$('ext').href='?'+(k?'k='+encodeURIComponent(k)+'&':'')+'openExternalBrowser=1';$('toline').href='https://line.me/R/oaMessage/%40466nsfab/?'+encodeURIComponent('設定手機通知');
 function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':'';m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,err?6000:3500)}
 async function api(action,data){
   let r;
@@ -79,14 +82,15 @@ async function api(action,data){
   if(r.relogin&&session){session='';store.set('');gate();msg(r.error,true)}
   return r;
 }
-const views=['line','ios','bind','ask','notify','pending','set'];
+const views=['line','ios','need','pc','bind','ask','notify','pending','set'];
 function show(...v){views.forEach(x=>$('v-'+x).hidden=!v.includes(x));$('load').hidden=true}
 function num(id,n){$(id).hidden=!n;$(id).textContent=n;if(id==='un'&&navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
-function gate(){$('nav').hidden=true;$('who').textContent='';show(/\bLine\//.test(ua)?'line':ios&&!app?'ios':'bind')}
+function gate(){$('nav').hidden=true;$('who').textContent='';if(/\bLine\//.test(ua))show('line');else if(ios&&!app&&k)show('ios');else if(k&&!mobile)show('pc');else if(ios&&!app)show('need');else show('need','bind')}
 function go(t){tab=['notify','pending','set'].includes(t)?t:'notify';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   show(tab,...(!subOk&&tab!=='set'&&canPush?['ask']:[]));scrollTo(0,0);({notify:loadList,pending:loadPending,set:state})[tab]()}
 async function start(){
-  if(!session)return gate();
+  // 帶專屬連結開啟：手機直接辨識身分；iPhone 要等從主畫面圖示開啟才使用（Safari 與主畫面 App 的資料不互通）
+  if(!session)return k&&mobile&&(app||!ios)&&!/\bLine\//.test(ua)?bind({token:k}):gate();
   const r=await api('webInit');
   if(!r.ok){if(session){$('load').hidden=false;$('load').innerHTML=esc(r.error)+'<br><br><button onclick="location.reload()">重試</button>'}return}
   vapid=r.vapid;$('who').textContent=r.name;$('nav').hidden=false;num('pn',r.pending);
@@ -113,11 +117,13 @@ document.querySelectorAll('.on').forEach(b=>b.onclick=async()=>{
   }catch(e){msg(e.message||'開啟失敗，請再試一次。',true)}
   b.disabled=false;
 });
-$('v-bind').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
-  const r=await api('webBind',{code:$('code').value,device:(ios?'iPhone／iPad':/Android/.test(ua)?'Android':'電腦')+(app?'（主畫面）':'')});
-  b.disabled=false;$('code').value='';
-  if(!r.ok)return msg(r.error==='請從 LINE 開啟此頁面。'?'系統尚未更新，請稍後再試。':r.error,true);
-  $('msg').hidden=true;session=r.session;store.set(session);$('v-bind').hidden=true;$('load').hidden=false;start()};
+async function bind(by){
+  const r=await api('webBind',{...by,device:(ios?'iPhone／iPad':/Android/.test(ua)?'Android':'電腦')+(app?'（主畫面）':'')});
+  if(!r.ok){k='';gate();return msg(r.error,true)}
+  $('msg').hidden=true;session=r.session;store.set(session);if(!app)history.replaceState(null,'','./');
+  show();$('load').hidden=false;await start()}
+$('v-bind').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),code=$('code').value;b.disabled=true;$('code').value='';await bind({code});b.disabled=false};
+$('pcgo').onclick=async()=>{$('pcgo').disabled=true;await bind({token:k});$('pcgo').disabled=false};
 $('cats').innerHTML=['all','簽核','結果','行程','公告','補休','代理','其他'].map(c=>`<button data-c="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':c}</button>`).join('');
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cat=c;[...$('cats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));loadList()};
 $('from').onchange=$('to').onchange=()=>loadList();$('clr').onclick=()=>{$('from').value=$('to').value='';loadList()};
