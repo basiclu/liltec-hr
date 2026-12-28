@@ -62,7 +62,7 @@ dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font
 <nav id="nav" hidden><button data-t="notify">通知 <span class="n" id="un" hidden></span></button><button data-t="pending">待簽核 <span class="n" id="pn" hidden></span></button><button data-t="set">設定</button></nav>
 <div id="msg" role="status" hidden></div>
 <script>
-const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v2.0.0';
+const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v2.2.0';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -72,11 +72,13 @@ const store={get(){try{return localStorage.getItem('session')||''}catch(e){retur
 let session=store.get(),k=new URLSearchParams(location.search).get('k')||'';const mobile=ios||/Android/.test(ua);
 $('ext').href='?'+(k?'k='+encodeURIComponent(k)+'&':'')+'openExternalBrowser=1';$('toline').href='https://line.me/R/oaMessage/%40466nsfab/?'+encodeURIComponent('設定手機通知');
 function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':'';m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,err?6000:3500)}
+// 上次的內容先顯示，背景再更新；只存在這支手機
+const mem={get:k=>{try{const o=JSON.parse(localStorage.getItem('m:'+k));return o&&Date.now()-o.t<7*864e5?o.r:null}catch(e){return null}},set:(k,r)=>{try{localStorage.setItem('m:'+k,JSON.stringify({t:Date.now(),r}))}catch(e){}},clear:()=>{try{['in','nl'].forEach(k=>localStorage.removeItem('m:'+k))}catch(e){}}};
 async function api(action,data){
   let r;
   try{r=await(await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,session,...data})})).json()}
   catch(e){return{ok:false,error:'連線失敗，請檢查網路後再試一次。'}}
-  if(r.relogin&&session){session='';store.set('');gate();msg(r.error,true)}
+  if(r.relogin&&session){session='';store.set('');mem.clear();gate();msg(r.error,true)}
   return r;
 }
 const views=['line','ios','need','pc','ask','notify','pending','set'];
@@ -88,12 +90,14 @@ function go(t){tab=['notify','pending','set'].includes(t)?t:'notify';document.qu
 async function start(){
   // 帶專屬連結開啟：手機直接辨識身分；iPhone 要等從主畫面圖示開啟才使用（Safari 與主畫面 App 的資料不互通）
   if(!session)return k&&mobile&&(app||!ios)&&!/\bLine\//.test(ua)?bind({token:k}):gate();
+  const want=new URLSearchParams(location.search).get('tab')||tab,c=mem.get('in');
+  if(c){vapid=c.vapid;$('who').textContent=c.name;$('nav').hidden=false;subOk=canPush&&Notification.permission==='granted';go(want)}
   const r=await api('webInit');
-  if(!r.ok){if(session){$('load').hidden=false;$('load').innerHTML=esc(r.error)+'<br><br><button onclick="location.reload()">重試</button>'}return}
-  vapid=r.vapid;$('who').textContent=r.name;$('nav').hidden=false;num('pn',r.pending);
+  if(!r.ok){if(session&&!c){$('load').hidden=false;$('load').innerHTML=esc(r.error)+'<br><br><button onclick="location.reload()">重試</button>'}return}
+  mem.set('in',{vapid:r.vapid,name:r.name});vapid=r.vapid;$('who').textContent=r.name;$('nav').hidden=false;num('pn',r.pending);
   // 每次開啟都核對訂閱：iPhone 可能自行讓訂閱失效，失效就補訂
   if(canPush&&Notification.permission==='granted'){try{subOk=await subscribe(r.status!=='啟用')}catch(e){subOk=false}}
-  go(new URLSearchParams(location.search).get('tab')||tab);
+  if(!c)go(want);else{$('v-ask').hidden=!(!subOk&&tab!=='set'&&canPush);if(tab==='set')state()}
 }
 const key=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function subscribe(force){
@@ -124,8 +128,13 @@ $('cats').innerHTML=['all','簽核','結果','行程','公告','提醒','補休'
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cat=c;[...$('cats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));loadList()};
 $('from').onchange=$('to').onchange=()=>loadList();$('clr').onclick=()=>{$('from').value=$('to').value='';loadList()};
 async function loadList(){
-  const my=++seq;$('list').innerHTML='<p class="empty">讀取中…</p>';
+  const my=++seq,plain=cat==='all'&&!$('from').value&&!$('to').value,old=plain&&mem.get('nl');
+  if(old){drawList(old);$('list').insertAdjacentHTML('afterbegin','<p class="sub" id="upd">更新中…</p>')}else $('list').innerHTML='<p class="empty">讀取中…</p>';
   const r=await api('notifications',{cat,from:$('from').value,to:$('to').value});if(my!==seq)return;
+  if(!r.ok&&old&&session){const u=$('upd');if(u)u.textContent='無法更新，顯示的是上次的內容。'+r.error;return}
+  if(r.ok&&plain)mem.set('nl',{ok:true,unread:r.unread,items:r.items.slice(0,60)});
+  drawList(r)}
+function drawList(r){
   if(!r.ok){$('list').innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
   num('un',r.unread);
   $('list').innerHTML=r.items.map(n=>{const rest=n.body.startsWith(n.title)?n.body.slice(n.title.length).trim():n.body;
@@ -140,11 +149,15 @@ async function loadPending(){
   const v=$('v-pending');v.innerHTML='<p class="empty">讀取中…</p>';const r=await api('webPending');
   if(!r.ok){v.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
   num('pn',r.items.length);
-  v.innerHTML=r.items.map(i=>`<div class="card" data-id="${esc(i.id)}"><h1>${esc(i.title)}</h1><div>${esc(i.sub)}</div><dl>${i.lines.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>${i.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="two"><button data-a="1" class="pri">核准</button><button data-a="0">駁回</button></div></div>`).join('')||'<p class="empty">目前沒有待簽核的項目，先前的申請都已處理。</p>';
+  v.innerHTML=r.items.map(i=>`<div class="card" data-id="${esc(i.id)}"><h1>${esc(i.title)}</h1><div>${esc(i.sub)}</div><dl>${i.lines.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>${i.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}${i.files?'<button class="full" data-f style="margin-bottom:8px">檢視證明文件</button><div data-fl></div>':''}<div class="two"><button data-a="1" class="pri">核准</button><button data-a="0">駁回</button></div></div>`).join('')||'<p class="empty">目前沒有待簽核的項目，先前的申請都已處理。</p>';
 }
 // 兩段式確認，避免誤觸
 const ask=d=>d.querySelector('.two').innerHTML='<button data-a="1" class="pri">核准</button><button data-a="0">駁回</button>';
 $('v-pending').onclick=async e=>{const b=e.target.closest('button'),d=e.target.closest('.card');if(!b||!d)return;
+  if('f' in b.dataset){b.disabled=true;b.textContent='讀取中…';const r=await api('fileList',{id:d.dataset.id});b.disabled=false;b.textContent='檢視證明文件';if(!r.ok)return msg(r.error,true);b.hidden=true;
+    d.querySelector('[data-fl]').innerHTML=r.items.map(f=>`<div class="acts"><span>${esc(f.name)}</span><button class="link" data-fv="${esc(f.id)}">檢視</button></div>`).join('')||'<p class="sub">文件已移除</p>';return}
+  if(b.dataset.fv){b.disabled=true;b.textContent='讀取中…';const r=await api('fileGet',{fid:b.dataset.fv});b.disabled=false;b.textContent='檢視';if(!r.ok)return msg(r.error,true);
+    try{if(!window.docView)await new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://basiclu.github.io/leave-form/docview.js?v=220';s.onload=ok;s.onerror=bad;document.head.append(s)});docView(r)}catch(e){msg('檢視元件載入失敗，請再試一次。',true)}return}
   if(b.dataset.a){const y=b.dataset.a==='1';d.querySelector('.two').innerHTML=`<button data-x>返回</button><button data-d="${y?1:0}" class="${y?'pri':'bad'}">確定${y?'核准':'駁回'}</button>`;return}
   if('x' in b.dataset)return ask(d);
   d.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='處理中…';
@@ -162,7 +175,7 @@ let offT;$('off').onclick=async()=>{const b=$('off');
   if(!b.dataset.y){b.dataset.y=1;b.textContent='再按一次確定解除';b.className='bad full';offT=setTimeout(()=>{delete b.dataset.y;b.textContent='解除綁定這支手機';b.className='full'},4000);return}
   clearTimeout(offT);const r=await api('webUnbind');if(!r.ok)return msg(r.error,true);
   try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
-  store.set('');try{localStorage.removeItem('ep')}catch(e){}location.replace('./')};
+  store.set('');mem.clear();try{localStorage.removeItem('ep')}catch(e){}location.replace('./')};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.onmessage=e=>{if(session&&e.data.tab)go(e.data.tab)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!$('nav').hidden&&tab==='notify')loadList()});
