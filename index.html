@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F3A5F">
+<meta name="apple-mobile-web-app-title" content="LIL-TEC">
+<title>LIL-TEC 通知</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#1F3A5F;--ink:#1F2A3C;--muted:#5E6A7F;--line:#D8DEE8;--mist:#EEF2F6;--error:#B42318;--ok:#1E6B45}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--mist);color:var(--ink);font:16px/1.6 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+header{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:2}
+header b{font-size:18px}header span{float:right;font-size:14px;line-height:29px;color:#C9D6E8}
+main{max-width:520px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:19px;margin:0 0 8px}p{margin:0 0 12px}.sub{color:var(--muted);font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+ol{margin:0 0 12px;padding-left:22px}li{margin-bottom:6px}
+button,.btn{font:inherit;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy);padding:0 16px}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.pri{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}.bad{background:var(--error);color:#fff;border-color:var(--error);font-weight:700}
+.full{width:100%}button:disabled{opacity:.5}button:focus-visible,input:focus{outline:2px solid var(--navy);outline-offset:1px}
+input{font:inherit;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+#code{font-size:28px;letter-spacing:8px;text-align:center;font-weight:700;margin-bottom:12px}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;padding:12px 14px;border-radius:10px;color:#fff;background:var(--ok);z-index:3;white-space:pre-wrap}
+#msg.err{background:var(--error)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:2}
+nav button{flex:1;border:0;color:var(--muted)}nav button[aria-selected=true]{color:var(--navy);font-weight:700;background:var(--mist)}
+.n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--error);color:#fff;font-size:12px;line-height:20px;font-weight:700}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px}.cats button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;font-size:14px}
+.cats button[aria-pressed=true]{background:var(--navy);color:#fff}
+.dates{display:flex;gap:8px;align-items:center;margin-bottom:4px}.dates input{min-width:0;font-size:14px;min-height:40px}
+.acts{display:flex;justify-content:space-between}.link{border:0;background:none;text-decoration:underline;font-size:14px;padding:0 4px;min-height:40px}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;border-left:4px solid var(--navy)}
+.item.read{border-left-color:var(--line)}.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.item b{display:block}.item.read b{font-weight:400}.body{font-size:14px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 12px;font-size:15px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.warn{color:var(--error);font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.empty{text-align:center;color:var(--muted);padding:40px 0}
+#set button{margin-top:8px}
+</style>
+</head>
+<body>
+<header><b>LIL-TEC 通知</b><span id="who"></span></header>
+<main>
+  <section id="v-line" class="card" hidden><h1>請改用瀏覽器開啟</h1><p>LINE 內建瀏覽器無法接收推播。</p><a class="btn pri" href="?openExternalBrowser=1">用瀏覽器開啟</a></section>
+  <section id="v-ios" class="card" hidden><h1>先加入主畫面</h1><p>iPhone 要從主畫面圖示開啟，才能收到推播。</p>
+    <ol><li>按 Safari 的「分享」按鈕</li><li>選「加入主畫面」，再按「加入」</li><li>回到主畫面，點「LIL-TEC」圖示</li><li>輸入 LINE 收到的 6 位數代碼</li></ol><p class="sub">需要 iOS 16.4 以上。代碼 10 分鐘內有效，過期請在 LINE 重新輸入「綁定通知」。</p></section>
+  <form id="v-bind" class="card" hidden><h1>綁定這支手機</h1><p class="sub">在 LINE 請假系統輸入「綁定通知」，取得 6 位數代碼。</p>
+    <label class="sub" for="code">6 位數代碼</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required><button class="pri full">綁定</button></form>
+  <section id="v-ask" class="card" hidden><h1>還沒開啟推播</h1><p class="sub">開啟後，手機鎖定時也會收到通知。</p><button class="pri full on">開啟通知</button></section>
+  <section id="v-notify" hidden>
+    <div class="cats" id="cats"></div>
+    <div class="dates"><input type="date" id="from" aria-label="起日">～<input type="date" id="to" aria-label="迄日"></div>
+    <div class="acts"><button class="link" id="clr">清除日期</button><button class="link" id="all">全部標示已讀</button></div><div id="list"></div></section>
+  <section id="v-pending" hidden></section>
+  <section id="v-set" hidden><div class="card" id="set"><h1>這支手機</h1><p id="state"></p><button class="pri full on" id="on2">開啟通知</button><button class="full" id="test">傳送測試通知</button><button class="full" id="off">解除綁定這支手機</button></div><p class="sub" id="ver"></p></section>
+  <p class="empty" id="load">載入中…</p>
+</main>
+<nav id="nav" hidden><button data-t="notify">通知 <span class="n" id="un" hidden></span></button><button data-t="pending">待簽核 <span class="n" id="pn" hidden></span></button><button data-t="set">設定</button></nav>
+<div id="msg" role="status" hidden></div>
+<script>
+const GAS='https://script.google.com/macros/s/AKfycbx2kri46qIVltdSBnYxRrNfKwvwjvkyLAiuUEbSQwqhbdqDSFHjkbNIRCj3cLaE1KT7wg/exec',VER='v1.7.0';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let tab='notify',cat='all',vapid='',subOk=false,mt,seq=0;
+const store={get(){try{return localStorage.getItem('session')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('session',v):localStorage.removeItem('session')}catch(e){}}};
+let session=store.get();
+function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':'';m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,err?6000:3500)}
+async function api(action,data){
+  let r;
+  try{r=await(await fetch(GAS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,session,...data})})).json()}
+  catch(e){return{ok:false,error:'連線失敗，請檢查網路後再試一次。'}}
+  if(r.relogin&&session){session='';store.set('');gate();msg(r.error,true)}
+  return r;
+}
+const views=['line','ios','bind','ask','notify','pending','set'];
+function show(...v){views.forEach(x=>$('v-'+x).hidden=!v.includes(x));$('load').hidden=true}
+function num(id,n){$(id).hidden=!n;$(id).textContent=n;if(id==='un'&&navigator.setAppBadge)(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
+function gate(){$('nav').hidden=true;$('who').textContent='';show(/\bLine\//.test(ua)?'line':ios&&!app?'ios':'bind')}
+function go(t){tab=['notify','pending','set'].includes(t)?t:'notify';document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  show(tab,...(!subOk&&tab!=='set'&&canPush?['ask']:[]));scrollTo(0,0);({notify:loadList,pending:loadPending,set:state})[tab]()}
+async function start(){
+  if(!session)return gate();
+  const r=await api('webInit');
+  if(!r.ok){if(session){$('load').hidden=false;$('load').innerHTML=esc(r.error)+'<br><br><button onclick="location.reload()">重試</button>'}return}
+  vapid=r.vapid;$('who').textContent=r.name;$('nav').hidden=false;num('pn',r.pending);
+  // 每次開啟都核對訂閱：iPhone 可能自行讓訂閱失效，失效就補訂
+  if(canPush&&Notification.permission==='granted'){try{subOk=await subscribe(r.status!=='啟用')}catch(e){subOk=false}}
+  go(new URLSearchParams(location.search).get('tab')||tab);
+}
+const key=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function subscribe(force){
+  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  const same=s&&s.options&&s.options.applicationServerKey&&String(new Uint8Array(s.options.applicationServerKey))===String(key(vapid));
+  if(s&&!same){await s.unsubscribe();s=null}
+  if(!s){s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(vapid)});force=true}
+  let last='';try{last=localStorage.getItem('ep')}catch(e){}
+  if(force||last!==s.endpoint){const r=await api('webSubscribe',{sub:s.toJSON()});if(!r.ok)throw new Error(r.error);try{localStorage.setItem('ep',s.endpoint)}catch(e){}}
+  return true;
+}
+document.querySelectorAll('.on').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=='granted')throw new Error('通知權限沒有開啟。請到手機「設定」→「通知」允許 LIL-TEC。');
+    subOk=await subscribe(true);msg('推播已開啟。');go(tab);
+  }catch(e){msg(e.message||'開啟失敗，請再試一次。',true)}
+  b.disabled=false;
+});
+$('v-bind').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+  const r=await api('webBind',{code:$('code').value,device:(ios?'iPhone／iPad':/Android/.test(ua)?'Android':'電腦')+(app?'（主畫面）':'')});
+  b.disabled=false;$('code').value='';
+  if(!r.ok)return msg(r.error==='請從 LINE 開啟此頁面。'?'系統尚未更新，請稍後再試。':r.error,true);
+  $('msg').hidden=true;session=r.session;store.set(session);$('v-bind').hidden=true;$('load').hidden=false;start()};
+$('cats').innerHTML=['all','簽核','結果','行程','公告','補休','代理','其他'].map(c=>`<button data-c="${c}" aria-pressed="${c==='all'}">${c==='all'?'全部':c}</button>`).join('');
+$('cats').onclick=e=>{const c=e.target.dataset.c;if(!c)return;cat=c;[...$('cats').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));loadList()};
+$('from').onchange=$('to').onchange=()=>loadList();$('clr').onclick=()=>{$('from').value=$('to').value='';loadList()};
+async function loadList(){
+  const my=++seq;$('list').innerHTML='<p class="empty">讀取中…</p>';
+  const r=await api('notifications',{cat,from:$('from').value,to:$('to').value});if(my!==seq)return;
+  if(!r.ok){$('list').innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
+  num('un',r.unread);
+  $('list').innerHTML=r.items.map(n=>{const rest=n.body.startsWith(n.title)?n.body.slice(n.title.length).trim():n.body;
+    return `<div class="item ${n.read?'read':''}" data-id="${esc(n.id)}"><div class="meta"><span>${esc(n.cat)}</span><span>${esc(n.time)}</span></div><b>${esc(n.title)}</b>${rest?`<div class="body">${esc(rest)}</div>`:''}${n.cat==='簽核'?'<button class="link" data-go>前往待簽核</button>':''}</div>`}).join('')||'<p class="empty">沒有通知</p>';
+}
+$('list').onclick=async e=>{const d=e.target.closest('.item');if(!d)return;
+  if(!d.classList.contains('read')){d.classList.add('read');num('un',Math.max(0,($('un').hidden?0:+$('un').textContent)-1));api('notifyRead',{id:d.dataset.id})}
+  if('go' in e.target.dataset)go('pending')};
+$('all').onclick=async()=>{const r=await api('notifyRead');if(r.ok)loadList();else msg(r.error,true)};
+async function loadPending(){
+  const v=$('v-pending');v.innerHTML='<p class="empty">讀取中…</p>';const r=await api('webPending');
+  if(!r.ok){v.innerHTML=`<p class="empty">${esc(r.error)}</p>`;return}
+  num('pn',r.items.length);
+  v.innerHTML=r.items.map(i=>`<div class="card" data-id="${esc(i.id)}"><h1>${esc(i.title)}</h1><div>${esc(i.sub)}</div><dl>${i.lines.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join('')}</dl>${i.warn.map(w=>`<p class="warn">${esc(w)}</p>`).join('')}<div class="two"><button data-a="1" class="pri">核准</button><button data-a="0">駁回</button></div></div>`).join('')||'<p class="empty">目前沒有待簽核的項目</p>';
+}
+// 兩段式確認，避免誤觸
+const ask=d=>d.querySelector('.two').innerHTML='<button data-a="1" class="pri">核准</button><button data-a="0">駁回</button>';
+$('v-pending').onclick=async e=>{const b=e.target.closest('button'),d=e.target.closest('.card');if(!b||!d)return;
+  if(b.dataset.a){const y=b.dataset.a==='1';d.querySelector('.two').innerHTML=`<button data-x>返回</button><button data-d="${y?1:0}" class="${y?'pri':'bad'}">確定${y?'核准':'駁回'}</button>`;return}
+  if('x' in b.dataset)return ask(d);
+  d.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='處理中…';
+  const r=await api('webDecide',{id:d.dataset.id,ok:b.dataset.d==='1'});msg(r.ok?r.text:r.error,!r.ok);if(session)loadPending()};
+function state(){
+  const p=canPush?Notification.permission:'';
+  $('state').textContent=!canPush?'這個瀏覽器不支援推播，仍可在這裡查看通知與簽核。':subOk?'推播已開啟。':p==='denied'?'通知權限已被關閉，請到手機「設定」→「通知」允許 LIL-TEC。':'推播尚未開啟。';
+  $('on2').hidden=!canPush||subOk;$('test').hidden=!subOk;$('ver').textContent='版本 '+VER;
+}
+$('test').onclick=async()=>{$('test').disabled=true;const r=await api('webTest');$('test').disabled=false;msg(r.ok?'已送出，請查看手機通知。':r.error,!r.ok)};
+let offT;$('off').onclick=async()=>{const b=$('off');
+  if(!b.dataset.y){b.dataset.y=1;b.textContent='再按一次確定解除';b.className='bad full';offT=setTimeout(()=>{delete b.dataset.y;b.textContent='解除綁定這支手機';b.className='full'},4000);return}
+  clearTimeout(offT);const r=await api('webUnbind');if(!r.ok)return msg(r.error,true);
+  try{const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
+  store.set('');try{localStorage.removeItem('ep')}catch(e){}location.replace('./')};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.onmessage=e=>{if(session&&e.data.tab)go(e.data.tab)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!$('nav').hidden&&tab==='notify')loadList()});
+start();
+</script>
+</body>
+</html>
